@@ -2,7 +2,7 @@ group = "io.flutter.plugins.localauth"
 version = "1.0-SNAPSHOT"
 
 buildscript {
-    val kotlinVersion = '2.1.0'
+    val kotlinVersion = "2.1.0"
     repositories {
         google()
         mavenCentral()
