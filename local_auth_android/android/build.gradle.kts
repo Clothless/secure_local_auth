@@ -1,16 +1,14 @@
-group = "io.flutter.plugins.localauth"
-version = "1.0-SNAPSHOT"
+group 'io.flutter.plugins.localauth'
+version '1.0-SNAPSHOT'
 
 buildscript {
-    val kotlinVersion = "2.1.0"
     repositories {
         google()
         mavenCentral()
     }
 
     dependencies {
-        classpath("com.android.tools.build:gradle:8.13.1")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
+        classpath 'com.android.tools.build:gradle:8.5.0'
     }
 }
 
@@ -21,59 +19,50 @@ rootProject.allprojects {
     }
 }
 
-plugins {
-    id("com.android.library")
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget = "17"
-    }
-}
+apply plugin: 'com.android.library'
 
 android {
-    namespace = "io.flutter.plugins.localauth"
-    compileSdk = flutter.compileSdkVersion
+    namespace 'io.flutter.plugins.localauth'
+    compileSdk 34
 
     defaultConfig {
-        minSdk = 24
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        minSdkVersion 19
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility JavaVersion.VERSION_11
+                targetCompatibility JavaVersion.VERSION_11
     }
 
-    lint {
-        checkAllWarnings = true
-        warningsAsErrors = true
-        disable.addAll(setOf("AndroidGradlePluginVersion", "InvalidPackage", "GradleDependency", "NewerVersionAvailable"))
+    lintOptions {
+        checkAllWarnings true
+        warningsAsErrors true
+        disable 'AndroidGradlePluginVersion', 'InvalidPackage', 'GradleDependency', 'NewerVersionAvailable'
     }
+
 
     testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
-            isReturnDefaultValues = true
-            all {
-                it.outputs.upToDateWhen { false }
-                it.testLogging {
-                    events("passed", "skipped", "failed", "standardOut", "standardError")
-                    showStandardStreams = true
-                }
+        unitTests.includeAndroidResources = true
+        unitTests.returnDefaultValues = true
+        unitTests.all {
+            testLogging {
+                events "passed", "skipped", "failed", "standardOut", "standardError"
+                outputs.upToDateWhen {false}
+                showStandardStreams = true
             }
         }
     }
 }
 
 dependencies {
-    api("androidx.core:core:1.18.0")
-    api("androidx.biometric:biometric:1.1.0")
-    api("androidx.fragment:fragment:1.8.9")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.mockito:mockito-core:5.23.0")
-    testImplementation("org.robolectric:robolectric:4.16")
-    androidTestImplementation("androidx.test:runner:1.7.0")
-    androidTestImplementation("androidx.test:rules:1.7.0")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+    api "androidx.core:core:1.13.1"
+    api "androidx.biometric:biometric:1.1.0"
+    api "androidx.fragment:fragment:1.6.2"
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.mockito:mockito-inline:5.0.0'
+    testImplementation 'org.robolectric:robolectric:4.10.3'
+    androidTestImplementation 'androidx.test:runner:1.2.0'
+    androidTestImplementation 'androidx.test:rules:1.2.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
 }
