@@ -2,14 +2,14 @@ group = "io.flutter.plugins.localauth"
 version = "1.0-SNAPSHOT"
 
 buildscript {
-    val kotlinVersion = "2.3.20"
+    val kotlinVersion = "2.0.20"
     repositories {
         google()
         mavenCentral()
     }
 
     dependencies {
-        classpath("com.android.tools.build:gradle:8.13.1")
+        classpath("com.android.tools.build:gradle:8.5.0")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
     }
 }
@@ -23,6 +23,7 @@ rootProject.allprojects {
 
 plugins {
     id("com.android.library")
+    id("kotlin-android")
 }
 
 kotlin {
@@ -33,7 +34,7 @@ kotlin {
 
 android {
     namespace = "io.flutter.plugins.localauth"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 35
 
     defaultConfig {
         minSdk = 24
@@ -67,9 +68,9 @@ android {
 }
 
 dependencies {
-    api("androidx.core:core:1.18.0")
+    api("androidx.core:core:1.13.1")
     api("androidx.biometric:biometric:1.1.0")
-    api("androidx.fragment:fragment:1.8.9")
+    api("androidx.fragment:fragment:1.8.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.23.0")
     testImplementation("org.robolectric:robolectric:4.16")
