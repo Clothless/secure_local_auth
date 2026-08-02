@@ -17,6 +17,7 @@ import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import java.util.concurrent.Executor;
+import javax.crypto.Cipher;
 
 /**
  * Authenticates the user with biometrics and sends corresponding response back to Flutter.
@@ -40,6 +41,11 @@ class AuthenticationHelper extends BiometricPrompt.AuthenticationCallback
   private final UiThreadExecutor uiThreadExecutor;
   private boolean activityPaused = false;
   private BiometricPrompt biometricPrompt;
+
+  // Arbitrary fixed bytes used only to force Cipher#doFinal() to actually run as proof that
+  // Keystore authorized the operation, using the same key as CryptoAuthHelper. The
+  // plaintext/ciphertext content is never used or exposed; this is not app secret material.
+  private static final byte[] PROOF_OF_UNLOCK_PAYLOAD = "local_auth_proof_of_unlock".getBytes();
 
   AuthenticationHelper(
       Lifecycle lifecycle,
@@ -77,13 +83,25 @@ class AuthenticationHelper extends BiometricPrompt.AuthenticationCallback
 
   /** Start the biometric listener. */
   void authenticate() {
+    // Bind to the same hardware-backed Keystore key CryptoAuthHelper uses, so the standard
+    // local_auth authenticate() path used throughout the app gets the same crypto-bound
+    // guarantee, instead of relying on the bare callback (the behavior flagged in Exigence 4.8).
+    Cipher cipher;
+    try {
+      cipher = CryptoAuthHelper.getLockedCipher();
+    } catch (Exception e) {
+      completionHandler.complete(
+          new AuthResult(AuthResultCode.UNKNOWN_ERROR, "crypto_binding_failed: " + e.getMessage()));
+      return;
+    }
+
     if (lifecycle != null) {
       lifecycle.addObserver(this);
     } else {
       activity.getApplication().registerActivityLifecycleCallbacks(this);
     }
     biometricPrompt = new BiometricPrompt(activity, uiThreadExecutor, this);
-    biometricPrompt.authenticate(promptInfo);
+    biometricPrompt.authenticate(promptInfo, new BiometricPrompt.CryptoObject(cipher));
   }
 
   /** Cancels the biometric authentication. */
@@ -159,6 +177,24 @@ class AuthenticationHelper extends BiometricPrompt.AuthenticationCallback
 
   @Override
   public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+    // A non-null CryptoObject reference alone is necessary but not sufficient proof. Forcing a
+    // real doFinal() call (same pattern as CryptoAuthHelper's onAuthenticationSucceeded) is what
+    // makes forgery structurally impossible: an unauthorized/uninitialized Cipher throws here
+    // instead of succeeding.
+    BiometricPrompt.CryptoObject cryptoObject = result.getCryptoObject();
+    Cipher unlockedCipher = cryptoObject != null ? cryptoObject.getCipher() : null;
+    if (unlockedCipher == null) {
+      completionHandler.complete(new AuthResult(AuthResultCode.UNKNOWN_ERROR, "no_crypto_object"));
+      stop();
+      return;
+    }
+    try {
+      unlockedCipher.doFinal(PROOF_OF_UNLOCK_PAYLOAD);
+    } catch (Exception e) {
+      completionHandler.complete(new AuthResult(AuthResultCode.UNKNOWN_ERROR, "crypto_proof_failed"));
+      stop();
+      return;
+    }
     completionHandler.complete(new AuthResult(AuthResultCode.SUCCESS, null));
     stop();
   }
@@ -187,7 +223,23 @@ class AuthenticationHelper extends BiometricPrompt.AuthenticationCallback
       final BiometricPrompt prompt = new BiometricPrompt(activity, uiThreadExecutor, this);
       // When activity is resuming, we cannot show the prompt right away. We need to post it to the
       // UI queue.
-      uiThreadExecutor.handler.post(() -> prompt.authenticate(promptInfo));
+      uiThreadExecutor.handler.post(
+          () -> {
+            // A Cipher-backed CryptoObject is single-use, so a fresh one is required for each
+            // new prompt attempt rather than reusing the one from the original authenticate()
+            // call.
+            Cipher cipher;
+            try {
+              cipher = CryptoAuthHelper.getLockedCipher();
+            } catch (Exception e) {
+              completionHandler.complete(
+                  new AuthResult(
+                      AuthResultCode.UNKNOWN_ERROR, "crypto_binding_failed: " + e.getMessage()));
+              stop();
+              return;
+            }
+            prompt.authenticate(promptInfo, new BiometricPrompt.CryptoObject(cipher));
+          });
     }
   }
 

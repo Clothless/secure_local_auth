@@ -27,12 +27,12 @@ import javax.crypto.SecretKey;
  */
 public class CryptoAuthHelper {
 
-    private static final String KEY_ALIAS = "ekyc_biometric_key";
+    static final String KEY_ALIAS = "ekyc_biometric_key";
     private static final String ANDROID_KEYSTORE = "AndroidKeyStore";
     private static final String TRANSFORMATION =
             KeyProperties.KEY_ALGORITHM_AES + "/" +
-            KeyProperties.BLOCK_MODE_GCM + "/" +
-            KeyProperties.ENCRYPTION_PADDING_NONE;
+                    KeyProperties.BLOCK_MODE_GCM + "/" +
+                    KeyProperties.ENCRYPTION_PADDING_NONE;
 
     /** Callback shape returned to the plugin, then serialized back to Dart. */
     public interface ResultCallback {
@@ -45,8 +45,7 @@ public class CryptoAuthHelper {
         this.activity = activity;
     }
 
-    /** Step 1 — generate the key once. Safe to call every launch; no-op if it exists. */
-    private void generateKeyIfNeeded() throws Exception {
+    static void generateKeyIfNeeded() throws Exception {
         KeyStore keyStore = KeyStore.getInstance(ANDROID_KEYSTORE);
         keyStore.load(null);
         if (keyStore.containsAlias(KEY_ALIAS)) {
@@ -69,8 +68,8 @@ public class CryptoAuthHelper {
         keyGenerator.generateKey();
     }
 
-    /** Step 2 — prepare the (locked) cipher. */
-    private Cipher getLockedCipher() throws Exception {
+
+    static Cipher getLockedCipher() throws Exception {
         generateKeyIfNeeded();
         KeyStore keyStore = KeyStore.getInstance(ANDROID_KEYSTORE);
         keyStore.load(null);
